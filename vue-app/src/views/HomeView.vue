@@ -157,6 +157,10 @@ async function handleGo(name: string) {
     } else if (isTracked(name) && displayStatus(name) === "stopped") {
         await show_modal("警告", `服務 ${name} 尚未啟動，請先按「啟動」`);
         return;
+    } else if (displayStatus(name) === "error" && !(await checkWeb(name))) {
+        // 先重新檢查一次，紅燈可能已經過時
+        await show_modal("警告", `服務 ${name} 容器已啟動，但${statusText(name)}`);
+        return;
     }
     window.location.href = `/${name}/`;
 }
