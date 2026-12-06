@@ -20,9 +20,9 @@
                         </div>
 
                         <div class="flex items-center gap-2">
-                            <a :href="`/${name}/`"
+                            <a :href="`/${name}/`" @click.prevent="handleGo(name)"
                                class="px-3 py-1.5 bg-indigo-50 text-indigo-700 text-sm font-bold rounded-lg hover:bg-indigo-100 transition-colors">
-                                前往
+                                {{ going[name] ? '等待啟動…' : '前往' }}
                             </a>
 
                             <button @click="toggleEdit(name)" v-if="auth.role=='admin'"
@@ -128,6 +128,38 @@ function statusText(name: string): string {
 }
 
 const sleep = (ms: number) => new Promise(r => setTimeout(r, ms));
+
+// 按下前往後，正在等待啟動完成再跳轉的服務
+const going = ref<Record<string, boolean>>({});
+const GO_WAIT_INTERVAL = 500;
+
+// 只有 docker 類型的服務能查到容器狀態；其他類型無法判斷是否啟動
+function isTracked(name: string) {
+    return service_table.value[name]?.activate === "docker";
+}
+
+async function handleGo(name: string) {
+    if (going.value[name]) {
+        going.value[name] = false; // 再按一次取消等待
+        return;
+    }
+    if (displayStatus(name) === "idle") {
+        going.value[name] = true;
+        while (!unmounted && going.value[name] && displayStatus(name) === "idle") {
+            await sleep(GO_WAIT_INTERVAL);
+        }
+        if (!going.value[name] || unmounted) return;
+        going.value[name] = false;
+        if (displayStatus(name) !== "running") {
+            await show_modal("警告", `服務 ${name} 啟動失敗：${statusText(name) || "服務未啟動"}`);
+            return;
+        }
+    } else if (isTracked(name) && displayStatus(name) === "stopped") {
+        await show_modal("警告", `服務 ${name} 尚未啟動，請先按「啟動」`);
+        return;
+    }
+    window.location.href = `/${name}/`;
+}
 
 // 透過 nginx 實際請求 /{name}/，確認網頁能否打開
 async function checkWeb(name: string): Promise<boolean> {
