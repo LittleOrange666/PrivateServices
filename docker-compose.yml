@@ -28,7 +28,7 @@ services:
       - ./data/backend:/app/data:rw
       - ./templates:/app/templates:ro
       - /var/run/docker.sock:/app/docker.sock:rw
-    restart: on-failure
+    restart: unless-stopped
     ports:
       - "8089:8000"
     healthcheck:
