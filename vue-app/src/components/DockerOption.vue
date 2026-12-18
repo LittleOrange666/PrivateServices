@@ -41,10 +41,6 @@
 
                 <div class="flex items-center gap-6 pt-2">
                     <label class="flex items-center gap-2 cursor-pointer">
-                        <input v-model="model.privileged" type="checkbox" class="w-4 h-4 text-blue-600 rounded"/>
-                        <span class="text-sm text-slate-600">特權模式</span>
-                    </label>
-                    <label class="flex items-center gap-2 cursor-pointer">
                         <input v-model="model.remove" type="checkbox" class="w-4 h-4 text-blue-600 rounded"/>
                         <span class="text-sm text-slate-600">自動刪除 (--rm)</span>
                     </label>

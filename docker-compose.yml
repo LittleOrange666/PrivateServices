@@ -17,13 +17,15 @@ services:
       backend:
         condition: service_healthy
   backend:
-    image: littleorange666/private_services:0.0.23
+    image: littleorange666/private_services:0.0.24
     environment:
       - TZ=Asia/Taipei
       # 不直接掛 docker.sock，改走只開放必要 API 的 socket proxy
       - DOCKER_HOST=tcp://docker-proxy:2375
       - ROOT_PASSWORD=${ROOT_PASSWORD:?ROOT_PASSWORD 未設定，請先執行 init.sh}
       - SECRET_KEY=${SECRET_KEY:?SECRET_KEY 未設定，請先執行 init.sh}
+      # docker 服務可掛載的主機目錄，以 ; 分隔（例如 D:/ai;/srv/data）；留空則不允許掛載主機目錄
+      - ALLOWED_VOLUME_ROOTS=${ALLOWED_VOLUME_ROOTS:-}
     volumes:
       - ./data/nginx:/app/nginx:rw
       - ./data/backend:/app/data:rw

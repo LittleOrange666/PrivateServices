@@ -77,6 +77,7 @@
 import {onMounted, onUnmounted, ref} from "vue";
 import axios from "axios";
 import {show_modal} from "@/utils/modal.ts";
+import {errorMessage} from "@/utils/error.ts";
 import {useAuthStore} from "@/stores/auth.ts";
 import {useRouter} from "vue-router";
 import type {AService, ServiceInfo} from "@/utils/types.ts";
@@ -313,7 +314,7 @@ async function handleStart(name: string) {
         }
     } catch (e) {
         starting.value[name] = false;
-        await show_modal("失敗", (e as Error).message);
+        await show_modal("失敗", errorMessage(e));
     }
 }
 
@@ -329,7 +330,7 @@ async function handleStop(name: string) {
             await show_modal("失敗", "Error " + res.status);
         }
     } catch (e) {
-        await show_modal("失敗", (e as Error).message);
+        await show_modal("失敗", errorMessage(e));
     }
 }
 
@@ -345,7 +346,7 @@ async function handleRemove(name: string) {
             await show_modal("失敗", "Error " + res.status);
         }
     } catch (e) {
-        await show_modal("失敗", (e as Error).message);
+        await show_modal("失敗", errorMessage(e));
     }
 }
 

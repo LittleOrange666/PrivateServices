@@ -7,6 +7,7 @@ from loguru import logger
 from python_on_whales import DockerClient
 
 from .data import SessionLocal, ServicesDB
+from .docker_policy import validate_docker_config, DockerConfigError
 
 ActivateType = Literal["none", "docker-compose", "docker"]
 
@@ -173,6 +174,14 @@ def restart_nginx():
     DockerClient().container.restart("private_services_nginx")
 
 
+def check_docker_config(config) -> None:
+    """白名單檢查；不通過時回 400 並附上原因。"""
+    try:
+        validate_docker_config(config)
+    except DockerConfigError as e:
+        raise HTTPException(status_code=400, detail=str(e))
+
+
 async def service_on(service: ServicesDB):
     info: ServiceInfo = service.info
     match info["activate"]:
@@ -185,6 +194,7 @@ async def service_on(service: ServicesDB):
             client = docker.from_env()
             name = service.service_name + "_container"
             config = info["activate_info"]["docker"]
+            check_docker_config(config)
 
             try:
                 container = client.containers.get(name)

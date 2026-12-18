@@ -14,7 +14,7 @@ from modules.auth import verify_password, create_access_token, get_password_hash
     check_admin, UserInfo, ACCESS_TOKEN_EXPIRE_MINUTES
 from modules.data import get_db, UserDB, Base, engine, SessionLocal, ServicesDB
 from modules.services import ServiceInfo, get_default_service_info, update_nginx_conf, restart_nginx, service_on, \
-    service_off, service_remove, is_on
+    service_off, service_remove, is_on, check_docker_config
 
 
 @asynccontextmanager
@@ -159,7 +159,12 @@ async def update_service(user_in: ServicePut, current_user: UserInfo = Depends(c
     if service is None:
         raise HTTPException(status_code=400, detail="服務不存在")
     info = user_in.info
-    host = "" if info["present"] != "http" else info["present_info"]["http"]["hostname"]+":"+str(info["present_info"]["http"]["port"])
+    if info["activate"] == "docker":
+        docker_config = info["activate_info"].get("docker")
+        if docker_config is None:
+            raise HTTPException(status_code=400, detail="缺少 docker 設定")
+        check_docker_config(docker_config)
+    host ="" if info["present"] != "http" else info["present_info"]["http"]["hostname"]+":"+str(info["present_info"]["http"]["port"])
     service.info = info
     service.host = host
     flag_modified(service, "info")

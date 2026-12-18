@@ -108,6 +108,7 @@ import type {ActivateType, DockerInfo, HttpInfo, PresentType, ServiceInfo} from 
 import HttpOption from "@/components/HttpOption.vue";
 import axios from "axios";
 import {show_modal} from "@/utils/modal.ts";
+import {errorMessage} from "@/utils/error.ts";
 
 interface Props {
     name: string;
@@ -140,7 +141,7 @@ async function handleSave() {
             await show_modal("失敗", "Error " + res.status);
         }
     } catch (e) {
-        await show_modal("失敗", (e as Error).message);
+        await show_modal("失敗", errorMessage(e));
     }
 }
 </script>

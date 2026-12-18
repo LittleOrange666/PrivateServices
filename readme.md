@@ -17,6 +17,20 @@ clone this repo then run
 docker compose up -d
 ```
 
+## Security notes
+
+- The backend talks to Docker through a restricted socket proxy and runs as uid 1000.
+  When upgrading from 0.0.22 or earlier, hand the existing database over to that user once:
+
+  ```bash
+  docker run --rm -u 0 --entrypoint chown -v "$(pwd)/data/backend:/d" littleorange666/private_services:latest -R 1000:1000 /d
+  ```
+
+- `docker` services are checked against an allowlist before they are saved or started:
+  `privileged`, host networking and fields such as `cap_add`, `devices` or `security_opt` are rejected.
+- Host directories may only be mounted from `ALLOWED_VOLUME_ROOTS` in `.env` (`;`-separated, e.g. `D:/ai;/srv/data`).
+  Leave it empty to forbid host mounts; named volumes are always allowed.
+
 ## Config samples
 
 ```json
