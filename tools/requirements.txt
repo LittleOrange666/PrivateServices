@@ -1,5 +1,5 @@
 docker
-python-jose
+PyJWT
 fastapi
 passlib
 uvicorn

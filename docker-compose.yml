@@ -17,23 +17,62 @@ services:
       backend:
         condition: service_healthy
   backend:
-    image: littleorange666/private_services:0.0.22
+    image: littleorange666/private_services:0.0.23
     environment:
       - TZ=Asia/Taipei
-      - DOCKER_HOST=unix:///app/docker.sock
-      - ROOT_PASSWORD=${ROOT_PASSWORD}
-      - SECRET_KEY=${SECRET_KEY}
+      # 不直接掛 docker.sock，改走只開放必要 API 的 socket proxy
+      - DOCKER_HOST=tcp://docker-proxy:2375
+      - ROOT_PASSWORD=${ROOT_PASSWORD:?ROOT_PASSWORD 未設定，請先執行 init.sh}
+      - SECRET_KEY=${SECRET_KEY:?SECRET_KEY 未設定，請先執行 init.sh}
     volumes:
       - ./data/nginx:/app/nginx:rw
       - ./data/backend:/app/data:rw
       - ./templates:/app/templates:ro
-      - /var/run/docker.sock:/app/docker.sock:rw
+    # 不對外開 port：/api/ 一律經由 nginx（8088）轉送
+    networks:
+      - default
+      - docker-api
+    read_only: true
+    tmpfs:
+      - /tmp
+      - /home/app
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
     restart: unless-stopped
-    ports:
-      - "8089:8000"
+    depends_on:
+      - docker-proxy
     healthcheck:
       test: ["CMD", "python3", "-c", "import http.client; c=http.client.HTTPConnection('localhost', 8000); c.request('GET', '/health_check'); r=c.getresponse(); exit(0) if r.status < 400 else exit(1)"]
       interval: 10s
       start_period: 10s
       timeout: 3s
       retries: 5
+  docker-proxy:
+    # 只開放管理服務需要的 Docker API；build、exec、swarm、secrets、plugins、system 都擋掉
+    image: tecnativa/docker-socket-proxy:latest
+    environment:
+      - CONTAINERS=1
+      - IMAGES=1
+      - NETWORKS=1
+      - VOLUMES=1
+      - INFO=1
+      - DISTRIBUTION=1
+      - POST=1
+      - EVENTS=0
+      - BUILD=0
+      - EXEC=0
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock:ro
+    networks:
+      - docker-api
+    read_only: true
+    tmpfs:
+      - /run
+      - /tmp
+    restart: unless-stopped
+
+networks:
+  docker-api:
+    internal: true

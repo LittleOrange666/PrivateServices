@@ -28,7 +28,10 @@ async def lifespan(app: FastAPI):
     try:
         user = db.query(UserDB).filter(UserDB.username == "root").first()
         if user is None:
-            user = UserDB(username="root", hashed_password=get_password_hash(os.getenv("ROOT_PASSWORD", "root")), is_admin=True)
+            root_password = os.getenv("ROOT_PASSWORD")
+            if not root_password:
+                raise RuntimeError("ROOT_PASSWORD 未設定；請在 .env 設定（init.sh 會自動產生）")
+            user = UserDB(username="root", hashed_password=get_password_hash(root_password), is_admin=True)
             db.add(user)
             db.commit()
     finally:
